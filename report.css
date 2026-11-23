@@ -1,0 +1,23 @@
+:root { color-scheme: light; }
+html { background: #f0ece5; }
+body { max-width: 1050px; margin: 36px auto; padding: 48px 58px; background: #fffdf9; color: #302b27; font-family: Georgia, 'Times New Roman', serif; font-size: 17px; line-height: 1.65; }
+h1, h2, h3, nav, table, .subtitle, .author { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
+h1 { font-size: 2.3rem; line-height: 1.2; color: #4c3527; margin-bottom: .5em; }
+h2 { font-size: 1.5rem; margin-top: 2.2em; border-bottom: 1px solid #d8d0c3; padding-bottom: .3em; }
+h3 { font-size: 1.15rem; margin-top: 1.5em; }
+.subtitle { color: #766555; font-size: 1.1rem; }
+.author { color: #766555; font-size: .95rem; }
+a { color: #26717b; text-decoration-thickness: 1px; text-underline-offset: 2px; overflow-wrap: anywhere; }
+nav { padding: 16px 22px; margin: 28px 0; border-left: 3px solid #967655; background: #f5f1e9; font-size: .95rem; }
+nav ul { margin: .25em 0; }
+img { max-width: 100%; height: auto; display: block; margin: 22px auto 12px; }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 22px 0; }
+th { text-align: left; background: #ece6dc; border-bottom: 2px solid #aa9784; }
+th, td { padding: 9px 11px; border-bottom: 1px solid #e2dbd0; }
+tbody tr:nth-child(even) { background: #f7f4ee; }
+code { font-size: .9em; background: #f0ece5; padding: .12em .25em; overflow-wrap: anywhere; }
+pre { background: #f0ece5; padding: 14px 18px; overflow-x: auto; line-height: 1.45; }
+pre code { background: transparent; padding: 0; }
+blockquote { margin: 24px 0; padding: 12px 22px; border-left: 3px solid #367c89; background: #edf3f1; }
+@media (max-width: 760px) { body { margin: 0; padding: 24px 18px; font-size: 16px; } h1 { font-size: 1.8rem; } table { font-size: .78rem; } th, td { padding: 6px; } }
+@media print { html { background: white; } body { margin: 0; padding: 0; max-width: none; font-size: 10.5pt; } nav { display: none; } img, table { break-inside: avoid; } h2, h3 { break-after: avoid; } a { color: inherit; } }

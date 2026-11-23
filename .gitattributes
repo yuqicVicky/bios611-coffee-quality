@@ -1,0 +1,7 @@
+# Keep code portable while preserving the raw snapshot byte-for-byte.
+* text=auto eol=lf
+df_arabica_clean.csv -text -whitespace
+*.png binary
+# These files contain formatting emitted by external report/session tools.
+report.html -whitespace
+results/session_info.txt -whitespace

@@ -1,0 +1,42 @@
+"variable","missing","distinct_nonmissing"
+"Unnamed: 0",0,207
+"ID",0,207
+"Country of Origin",0,22
+"Farm Name",2,172
+"Lot Number",1,187
+"Mill",3,162
+"ICO Number",132,67
+"Company",0,72
+"Altitude",1,97
+"Region",2,120
+"Producer",1,172
+"Number of Bags",0,55
+"Bag Weight",0,39
+"In-Country Partner",0,21
+"Harvest Year",0,7
+"Grading Date",0,75
+"Owner",0,80
+"Variety",6,48
+"Status",0,1
+"Processing Method",5,10
+"Aroma",0,19
+"Flavor",0,19
+"Aftertaste",0,20
+"Acidity",0,19
+"Body",0,17
+"Balance",0,18
+"Uniformity",0,3
+"Clean Cup",0,1
+"Sweetness",0,1
+"Overall",0,21
+"Defects",0,1
+"Total Cup Points",0,81
+"Moisture Percentage",0,46
+"Category One Defects",0,6
+"Quakers",0,11
+"Color",0,12
+"Category Two Defects",0,14
+"Expiration",0,75
+"Certification Body",0,21
+"Certification Address",0,21
+"Certification Contact",0,21
