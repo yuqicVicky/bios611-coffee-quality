@@ -25,6 +25,19 @@ This project asks which recorded production characteristics are associated with 
 
 The analysis combines data cleaning, grouped visualization, multiple linear regression and principal component analysis (PCA). It concerns associations among these evaluated samples. The file does not provide a probability-sampling design, so the results should not be interpreted as national coffee-quality rankings or causal effects of changing a production method.
 
+Each row represents one evaluated coffee sample. The columns cover several distinct roles:
+
+| Variable group | Examples | Role in this project |
+|:--|:--|:--|
+| Identifiers and provenance | ID, farm, producer, region, company, owner | Describe the records and possible shared sources; labels do not establish independent sampling. |
+| Origin and production | Country of Origin, Altitude, Variety, Processing Method | Main explanatory characteristics; origin and variety are categorical. |
+| Physical quality | Moisture Percentage, Category One/Two Defects, Quakers | Numeric measurements; moisture and Category Two Defects enter the main model. |
+| Sensory evaluations | Aroma, Flavor, Aftertaste, Acidity, Body, Balance, Uniformity, Clean Cup, Sweetness, Overall | Describe evaluated sensory quality; six attributes enter the separate profile analysis. |
+| Outcome | Total Cup Points | Continuous outcome for regression, on the recorded cup-score scale. |
+| Other production and administrative fields | Number of Bags, Bag Weight, Harvest Year, grading and expiration dates | Contextual information; not all fields are suitable predictors in this small sample. |
+
+The complete column-level missingness and distinct-value counts are exported to `results/column_audit.csv`. Total Cup Points agrees with the sum of the ten sensory scores minus the recorded `Defects` penalty, within 0.021 points of rounding error. The constant `Defects` penalty is a different field from the physical Category Two Defects count.
+
 > Higher reported altitude and fewer Category Two Defects are associated with higher total scores in the adjusted model. Processing-method contrasts remain uncertain. Relative sensory profiles show variation, but not a clean separation of varieties.
 
 ## Data preparation
@@ -115,13 +128,19 @@ The strongest patterns in this analysis are the adjusted altitude and defect ass
 
 Several limits qualify these findings. The sample is small and unevenly distributed across origins, with only evaluated coffees represented. The primary regression excludes `r nrow(d)-sum(d$model_eligible)` samples; complete-case selection may change the population being described. Altitude units and range midpoints remain imperfect measurements. Pooled categories combine diverse origins and varieties, and mixed-variety names are not genetically verified labels. Samples may share farms, producers or evaluation conditions: HC3 addresses unequal residual variance, not within-producer dependence. The model assumes additive linear associations and has not been externally validated. None of the comparisons should be interpreted as a causal intervention or a ranking of all coffee from an origin.
 
+## Future directions
+
+The first priority is to verify altitude units and obtain more precise farm-level elevation measurements, rather than treating midpoint values as exact. A larger dataset with consistent producer, farm and evaluation identifiers would allow models that account for shared sources and would help assess how complete-case exclusions affect the findings. More balanced sampling across origin, variety and processing combinations would improve comparisons that currently rely on an additive model.
+
+With sufficient additional observations, I would compare a modest nonlinear altitude specification with the current linear trend, and test whether the main associations persist in a separate set of samples. If prediction became a goal, evaluation should hold out entire farms or producers where those groups are reliably recorded. For sensory profiles, repeated evaluations and information about evaluator identity would help separate coffee differences from rating variability. These are proposed extensions, not analyses or validation results established by the present project.
+
 ## Reproducibility
 
 The repository contains the immutable raw CSV, R scripts, a Dockerfile, a Makefile and this report source. Run:
 
 ```sh
-docker build -t coffee-quality-final:1.0 .
-docker run --rm --network none -v "$PWD:/project" -w /project coffee-quality-final:1.0 make -B all check
+docker build -t coffee-quality-final:1.1 .
+docker run --rm --network none -v "$PWD:/project" -w /project coffee-quality-final:1.1 make -B all check
 ```
 
 `make` builds the report and required intermediate artifacts; subsequent runs rebuild only affected targets. The report's counts, coefficients and PCA percentages are read from the saved analysis objects at build time. Four PNG figures, cleaned data, audit tables, model coefficients, sensitivity results, diagnostics and PCA loadings are also available separately. `report.html` embeds its figures and can be read offline; `report.md` references the PNG files. Package and R versions are recorded in `results/session_info.txt`.
