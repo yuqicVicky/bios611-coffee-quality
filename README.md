@@ -2,15 +2,15 @@
 
 BIOS 611 final project using the **Coffee Quality Data (CQI May-2023)** snapshot supplied for the submitted proposal: 207 samples from 22 origins.
 
-Open **[report.html](report.html)** for the self-contained report, or **[report.md](report.md)** for the Markdown version. The analysis uses four figures to examine origin differences, altitude within processing methods, adjusted regression associations, and relative sensory profiles through PCA.
+After building, open **[report.html](report.html)** for the self-contained report, **[presentation.html](presentation.html)** for the offline presentation, and **[presentation_notes.html](presentation_notes.html)** for the English speaking script and Chinese preparation guide. The Markdown report is **[report.md](report.md)**. The analysis uses four figures to examine origin differences, altitude within processing methods, adjusted regression associations, and relative sensory profiles through PCA.
 
 ## Build with Docker
 
 Run these commands from the repository root:
 
 ```sh
-docker build -t coffee-quality-final:1.0 .
-docker run --rm --network none -v "$PWD:/project" -w /project coffee-quality-final:1.0 make -B all check
+docker build -t coffee-quality-final:1.1 .
+docker run --rm --network none -v "$PWD:/project" -w /project coffee-quality-final:1.1 make -B all check
 ```
 
 The first command needs internet access to obtain the Rocker image. The Dockerfile pins the multi-architecture `rocker/tidyverse:4.5.3` image by SHA-256 digest, fixing its bundled R and package environment. After that, analysis and report construction run without network access. The bind mount writes the report and generated artifacts into this repository. `-B` forces a fresh computation rather than reusing outputs from a different environment. On Linux, add `--user "$(id -u):$(id -g)" -e HOME=/tmp` to `docker run` if files should be owned by your host user.
@@ -18,14 +18,14 @@ The first command needs internet access to obtain the Rocker image. The Dockerfi
 The image also contains the project source and can run without a bind mount:
 
 ```sh
-docker run --rm --network none coffee-quality-final:1.0
+docker run --rm --network none coffee-quality-final:1.1
 ```
 
 This independently builds and checks the report inside the container; the temporary outputs disappear when that container exits. Use the bind-mount command when you want to retain them.
 
 ## Build locally
 
-Requirements: R, GNU Make, Pandoc, and R packages `ggplot2`, `knitr`, `rmarkdown`, and `digest`. The Docker environment is the reproducible reference; local package versions may differ.
+Requirements: R, GNU Make, Pandoc, and R packages `ggplot2`, `knitr`, `rmarkdown`, `digest`, and `jsonlite`. The Docker environment is the reproducible reference; local package versions may differ.
 
 ```sh
 make -j2
@@ -35,14 +35,16 @@ make check
 For initial local setup only, if needed:
 
 ```r
-install.packages(c("ggplot2", "knitr", "rmarkdown", "digest"), repos = "https://cloud.r-project.org")
+install.packages(c("ggplot2", "knitr", "rmarkdown", "digest", "jsonlite"), repos = "https://cloud.r-project.org")
 ```
 
 If Pandoc is not on PATH, set `RSTUDIO_PANDOC` to its directory. The build script also detects the standard macOS RStudio bundled location.
 
 | Command | Result |
 |:--|:--|
-| `make` | Final HTML and Markdown reports, plus all required artifacts |
+| `make` | Report, offline presentation, speaker guide and all required artifacts |
+| `make report` | Final HTML and Markdown report |
+| `make presentation` | 12 main slides + 2 backup slides, speaker guide and presentation data |
 | `make artifacts` | Four figures and analysis tables |
 | `make check` | Validate source integrity, cohort, model, PCA and report |
 | `make figures/03_adjusted_associations.png` | Build only that figure and its prerequisites |
@@ -71,9 +73,15 @@ report.Rmd + analysis objects + figures + tables
     -> report.md
 report.md + report.css
     -> report.html
+presentation.Rmd + the same analysis objects and four figures
+    -> presentation.md -> presentation.html
+presentation_notes.Rmd + model and PCA objects
+    -> presentation_notes.md -> presentation_notes.html
+scripts/presentation_data.R
+    -> results/presentation.json (editable slide companion data)
 ```
 
-The CSV exports and final report/figures are included for convenient inspection. RDS intermediates are ignored by Git and rebuilt as needed. `results/session_info.txt` records the environment used for the latest build. Running `make clean` before `make` also rebuilds this environment record.
+Git tracks source files, the original CSV, and build instructions. All generated reports, slides, tables, figures and RDS intermediates are ignored and rebuilt as needed, following the course guidance on fresh-checkout builds. The generated HTML files are convenient standalone deliverables after running `make`. `results/session_info.txt` records the environment used for the latest build. Running `make clean` before `make` also rebuilds this environment record.
 
 ## Analysis choices
 
@@ -97,17 +105,36 @@ See the report for findings, interpretation, missingness, unit assumptions, spar
 - [HC covariance estimation documentation](https://sandwich.r-forge.r-project.org/reference/vcovHC.html).
 - [Rocker versioned images](https://rocker-project.org/images/versioned/rstudio.html).
 
-## Submission
+## Presentation and speaker guide
 
-Submit the Git repository containing this README, `Dockerfile`, `Makefile`, the raw CSV, scripts, report source, and completed report/figures. The HTML report is readable without running code. The Docker and Make commands above reproduce the analysis from source. A remote hosting URL is separate from the local Git repository and should be added only when choosing the submission destination.
+The offline presentation has 12 main slides and 2 backup slides, with a suggested 8–10 minute speaking plan. This is a preparation choice, not an instructor-specified time limit. Use arrow keys in `presentation.html`, its overview button, or browser printing. `presentation_notes.html` contains an English script, a five-minute compression plan, Chinese explanations and 14 possible questions with answers.
 
-## Verification performed
+An editable Spaces companion is available at [Coffee Quality: Origin, Production and Sensory Profiles](page://page_3da4fd93d15c8191941b11371d28e96b). The native document's verified Page ID is `page_3da4fd93d15c8191941b11371d28e96b`; access depends on the owner's account. Its charts and tables summarize the same computed results. The offline HTML deck displays all four full report figures. The companion's layout code is in `scripts/spaces_deck.mjs`, and its numeric inputs are rebuilt as `results/presentation.json`. The cloud editing session is not required to build any local deliverable.
 
-Verified on November 23, 2026:
+## Course requirements and submission
 
-- A fresh Docker image contained source files only, with generated data, figures and reports excluded from the build context. It successfully ran `make -j2 all check` with networking disabled. An immediate `make -q all` confirmed that all outputs were up to date.
-- The container used R 4.5.3 on Linux ARM64, ggplot2 4.0.3, knitr 1.51, rmarkdown 2.31 and digest 0.6.39. The full environment record accompanies the report.
-- A local R 4.4.1 build and the Linux Docker build agreed on coefficients and HC3 intervals to within 1e-8, and on PCA variance/loadings to within 1e-10.
-- The custom HC3 standard errors agreed with an independent `sandwich::vcovHC(type="HC3")` calculation (maximum discrepancy below 1e-9). PCA explained variance agreed with an independent covariance eigendecomposition.
-- The source checksum, retained sample IDs, model exclusions, full-rank model, PCA reconstruction, CSV coefficients and four embedded report images passed `make check`.
-- Figures were visually reviewed, and the generated HTML was inspected in a browser for loaded images, table layout and horizontal overflow.
+The [course rubric](https://gitlab.com/vincent-toups/outer-planets/-/blob/main/project/rubric.md) requests a data description, 4–6 figures tied to research questions, 1–2 course methods, concluding notes and future directions. The instructor's subsequent notice supplied with this assignment says approximately four interesting figures and explanatory text. This project provides four figures, multiple linear regression and PCA, and a dedicated future-directions section.
+
+| Requirement | Project implementation |
+|:--|:--|
+| Git repository and .gitignore | Source history and exclusion of generated artifacts |
+| README and data access | This document; original CSV and Kaggle provenance |
+| Docker environment | Pinned Rocker image and dependency checks |
+| Makefile with clean and dependencies | Individually rebuildable cleaning, models, figures, tables and documents |
+| Data description | Report introduction, variable-group table, missingness and cleaning audits |
+| Around four figures | Origin distributions, altitude panels, adjusted associations, sensory PCA |
+| Course methods | Multiple linear regression and principal component analysis |
+| Conclusions and future directions | Dedicated sections in the report and presentation |
+| Presentation preparation | 12 main slides, 2 backups, English script and Chinese Q&A guide |
+
+The published schedule lists presentations on November 30 and December 2, 2026, with the final project due December 3. The public repository does not specify individual presentation timing, slide count, submission platform or a separate presentation rubric. Follow any later instructor announcement for those details.
+
+Submit the source repository and the generated `report.html` as directed by the instructor. Include `presentation.html` and the speaker guide for your own use; whether slides must be uploaded separately is not stated. Git hosting and submission to the instructor are separate from preparing a local repository. Do not assume this repository is already published remotely.
+
+For an independent test, clone the repository into a new directory, then follow the Docker commands above. A local source repository can also be cloned by path. Build outputs are generated after cloning and do not need to be pre-populated.
+
+## Validation
+
+`make all check` validates the immutable source checksum, analysis cohorts, model rank, absence of sensory-to-total leakage, PCA reconstruction, exported results, four embedded report figures, 14 local presentation slides and consistency of presentation data. `make -q all` should succeed without rebuilding after an unchanged successful build.
+
+The Docker build excludes generated data and documents from its context. Run its default command with `--network none` to test that source files and installed dependencies are sufficient. Test logs and temporary render checks belong in the ignored `validation/` directory.

@@ -44,5 +44,17 @@ stopifnot(!grepl("`r ", md, fixed = TRUE), !grepl("NaN|Inf points", md),
           all(vapply(figures, function(x) grepl(x, md, fixed = TRUE), logical(1))))
 images <- gregexpr("data:image/png;base64,", html, fixed = TRUE)[[1]]
 stopifnot(sum(images > 0) == 4L)
+slides <- paste(readLines("presentation.html", warn=FALSE),collapse="\n")
+notes <- paste(readLines("presentation_notes.html", warn=FALSE),collapse="\n")
+stopifnot(sum(gregexpr('class="level2', slides, fixed=TRUE)[[1]] > 0) == 14L,
+          sum(gregexpr("data:image/png;base64,",slides,fixed=TRUE)[[1]] > 0) == 4L,
+          !grepl("`r ",slides,fixed=TRUE), !grepl("`r ",notes,fixed=TRUE),
+          grepl("Future directions",md,fixed=TRUE),
+          grepl("Five-minute version",notes,fixed=TRUE),
+          !grepl('<script[^>]+src=["\x27]https?://',slides,perl=TRUE))
+pd <- jsonlite::read_json("results/presentation.json",simplifyVector=TRUE)
+stopifnot(pd$n==207, pd$n_model==172, pd$n_altitude==191,
+          isTRUE(all.equal(pd$pca_variance,unname(p$variance),tolerance=1e-12)))
 cat("Checks passed: immutable source; cohort and cleaning flags; no sensory-to-total leakage;\n",
-    "full-rank model; PCA reconstruction; exported coefficients; four figures embedded in HTML.\n", sep = "")
+    "full-rank model; PCA reconstruction; exported coefficients; four figures embedded in HTML;\n",
+    "14 presentation slides, speaker guide and consistent presentation data.\n", sep = "")

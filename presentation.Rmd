@@ -1,0 +1,159 @@
+---
+title: "Coffee quality and sensory profiles"
+lang: en
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE)
+source("scripts/common.R")
+d <- readRDS("data/coffee.rds")$data
+s <- readRDS("results/descriptive.rds")
+m <- readRDS("results/model.rds")
+p <- readRDS("results/pca.rds")
+f <- function(x, digits=2) formatC(x, digits=digits, format="f")
+ci <- function(term, scale=1, model="Primary") {
+  z <- m$sensitivity[m$sensitivity$term==term & m$sensitivity$model==model, ]
+  sprintf("%s [%s, %s]", f(scale*z$estimate), f(scale*z$lower), f(scale*z$upper))
+}
+```
+
+## Coffee quality and sensory profiles {.cover}
+
+Origin, production characteristics and evaluated quality
+
+**CQI May-2023 dataset**
+
+BIOS 611 Final Project
+
+## Data and research questions
+
+**207 samples · 22 origins · 41 recorded columns**
+
+Each row represents one evaluated coffee sample. Two columns repeat its index.
+
+- Which recorded characteristics are associated with **Total Cup Points**?
+- Do varieties show different **sensory profiles**, beyond their overall scoring level?
+
+Total score: mean **`r f(mean(d$total_points))`**, range **`r f(min(d$total_points))`–`r f(max(d$total_points))`**.
+
+<p class="footnote">Data: fatihb, Coffee Quality Data (CQI May-2023), Kaggle. This sample does not establish population rankings.</p>
+
+## Data preparation and analysis samples
+
+| Issue | Decision |
+|:--|:--|
+| Altitude ranges and unresolved units | Midpoints; leave 1 missing and 4 high, unit-unverified records unavailable |
+| Variety missing or unknown | 19 unavailable; retain their sensory scores for PCA |
+| Processing methods | Compare washed, natural and honey; 12 missing/other records outside this comparison |
+| One zero moisture record | Flag as unresolved; exclude from moisture-adjusted models |
+
+**207** samples for sensory PCA; **`r s$altitude_plot_n`** for altitude panels; **`r nobs(m$fit)`** for adjusted regression.
+
+<p class="footnote">Exclusion reasons overlap. The original CSV remains unchanged, and every exclusion has a recorded reason.</p>
+
+## Quality across origins {.figure-slide}
+
+<img src="figures/01_origins.png" alt="Total score distributions and individual samples by origin.">
+
+<p class="takeaway">The observed distributions differ and overlap. Taiwan contributes 61 of 207 samples.</p>
+
+## Altitude within processing methods {.figure-slide}
+
+<img src="figures/02_altitude_processing.png" alt="Altitude and score by processing method with fitted lines and confidence bands.">
+
+<p class="takeaway">All three unadjusted trends slope upward. Origin, variety and defects may also explain variation.</p>
+
+## Adjusted regression
+
+**Outcome:** Total Cup Points
+
+**Predictors:** altitude, moisture, physical defects, processing method, variety and origin
+
+- Altitude coefficient: per **500 reported units**; the CSV does not verify meters.
+- Defects enter as **log(1 + Category Two Defects)**.
+- Pool origins and known varieties with fewer than 10 samples.
+- **172 samples, 19 coefficients**, including the intercept; HC3 95% intervals.
+
+**Sensory scores are excluded as predictors because they already make up the total.**
+
+## Adjusted associations {.figure-slide}
+
+<img src="figures/03_adjusted_associations.png" alt="Regression coefficients and pointwise HC3 confidence intervals.">
+
+<p class="takeaway">Altitude: +`r f(m$coefficients$estimate[m$coefficients$term=="altitude_500"])` points per 500 reported units. Processing contrasts remain uncertain.</p>
+
+## Relative sensory profiles
+
+Use **Aroma, Flavor, Aftertaste, Acidity, Body and Balance** for all 207 samples.
+
+1. Subtract each sample's mean across the six traits.
+2. Center each trait across samples.
+3. Apply PCA without variance scaling: all traits share the same score units.
+
+**A positive relative score means “above this sample's own average.”**
+
+The transformed rows sum to zero, leaving at most **five** nonzero components.
+
+## Sensory profiles overlap across varieties {.figure-slide}
+
+<img src="figures/04_relative_sensory_pca.png" alt="PCA scores and loadings of relative sensory profiles.">
+
+<p class="takeaway">PC1 and PC2 capture `r f(100*sum(p$variance[1:2]),1)`% of relative-profile variation. Colors show recorded varieties, not estimated clusters.</p>
+
+## Robustness and limits
+
+**Checks:** refit without altitude and omit the largest Cook's-distance observation in a separate fit.
+
+The directions of the defect and Gesha associations persist. Processing comparisons remain uncertain.
+
+- Complete-case selection excludes **35 of 207** samples from the primary model.
+- Altitude units, pooled categories and shared farms limit interpretation.
+- HC3 handles unequal residual variance, but does not fix confounding or dependence.
+- No causal effects or out-of-sample prediction performance are established.
+
+## Conclusions and future directions
+
+**Higher reported altitude and fewer Category Two Defects are associated with higher scores.**
+
+Gesha has a higher adjusted score than Caturra in this sample. Relative sensory profiles still overlap substantially across varieties.
+
+**Next steps:** verify altitude units, improve coverage of origin–variety–processing combinations, and collect reliable farm/evaluator identifiers.
+
+Use additional data to examine nonlinear altitude patterns and validate findings across farms.
+
+## Reproducing the project
+
+The Git repository contains the raw CSV, analysis scripts, report and presentation sources, Dockerfile and Makefile.
+
+```sh
+docker build -t coffee-quality-final:1.1 .
+docker run --rm --network none -v "$PWD:/project" \
+  coffee-quality-final:1.1 make -B all check
+```
+
+**One build produces the report, four figures, tables, this presentation and the speaker guide.**
+
+The HTML files embed their assets and work offline. The original CSV checksum is checked before analysis.
+
+## Backup: selected estimates and sensitivity {.backup}
+
+```{r sensitivity, results='asis'}
+terms <- c("altitude_500", "log_defects", "variety_groupGesha", "processingNatural", "processingHoney")
+labels <- c("Altitude: +500 reported units", "Two Category 2 defects vs none", "Gesha vs Caturra", "Natural vs washed", "Honey vs washed")
+scales <- c(1,log(3),1,1,1)
+tab <- data.frame(Comparison=labels, check.names=FALSE)
+tab[["Primary, n=172"]] <- mapply(ci, terms, scales)
+tab[["Without altitude, n=176"]] <- c("Not included", mapply(function(t,k)ci(t,k,"No altitude adjustment"),terms[-1],scales[-1]))
+knitr::kable(tab, format="pipe")
+```
+
+<p class="footnote">Estimates [95% pointwise HC3 intervals], in Total Cup Points. Removing altitude changes adjustment and the eligible sample.</p>
+
+## Backup: sources {.backup}
+
+- [Data: Coffee Quality Data (CQI May-2023), fatihb / Kaggle](https://www.kaggle.com/datasets/fatihb/coffee-quality-data-cqi)
+- [Methods: R documentation for prcomp](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/prcomp.html)
+- [Methods: sandwich documentation for HC covariance estimation](https://sandwich.r-forge.r-project.org/reference/vcovHC.html)
+- [Course project rubric](https://gitlab.com/vincent-toups/outer-planets/-/blob/main/project/rubric.md)
+
+Analysis details, complete coefficients and limitations appear in the accompanying report.

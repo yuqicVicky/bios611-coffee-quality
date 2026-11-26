@@ -1,0 +1,134 @@
+---
+title: "Coffee quality: speaker guide and preparation notes"
+subtitle: "12 main slides, approximately 8–10 minutes, plus 2 backup slides"
+lang: en
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE)
+m <- readRDS("results/model.rds")
+p <- readRDS("results/pca.rds")
+f <- function(x,digits=2)formatC(x,digits=digits,format="f")
+ci <- function(term, scale=1){z<-m$coefficients[m$coefficients$term==term,];sprintf("%s points, with a 95%% interval from %s to %s",f(scale*z$estimate),f(scale*z$lower),f(scale*z$upper))}
+```
+
+## How to use these materials
+
+Open `presentation.html` in a browser. Use the arrow keys or the on-screen controls. Slides 1–12 are the main presentation; slides 13–14 are backups. The timing below is a rehearsal plan, not a time limit specified by the instructor. The editable Spaces companion uses the same findings, with native chart and table summaries. Its visual layouts may differ from the four full figures shown in the local presentation.
+
+The English text below is a speaking script. The Chinese explanations and questions are preparation notes, not additional required slides. Read the underlying report before rehearsing so that you can explain each analysis in your own words.
+
+## Slide 1: Coffee quality and sensory profiles — 25 seconds
+
+**English script.** My project examines coffee quality using the CQI May-2023 dataset. I ask which recorded characteristics are associated with higher evaluated quality, and whether varieties have different sensory profiles beyond their overall scoring level. I use descriptive plots, multiple regression and principal component analysis. All conclusions refer to associations within these evaluated samples.
+
+**中文理解。** 开场先说研究问题，不要把研究说成“证明怎样种咖啡才能更好喝”。数据是送评样本，分析的是关联。
+
+## Slide 2: Data and research questions — 45 seconds
+
+**English script.** The dataset contains 207 samples from 22 origins and 41 recorded columns, including two repeated index columns. Each row is one evaluated coffee sample. The main outcome is Total Cup Points, which ranges from 78 to 89.33, with a mean of 83.71. The explanatory information includes origin, altitude, variety, processing, moisture and physical bean defects. The sensory scores let me ask a separate question about profile shape. These samples are not a random survey of all coffee, so the country comparisons should not be read as national rankings.
+
+**中文理解。** 分清两种问题：总分为什么不同，用回归；各项感官分数的相对构成有什么不同，用 PCA。
+
+## Slide 3: Data preparation — 50 seconds
+
+**English script.** Cleaning decisions determine which samples enter each analysis. I convert altitude ranges to midpoints, but the CSV does not verify altitude units. I leave one missing altitude and four high, unit-unverified values unavailable. Nineteen samples have missing or unknown variety labels. I compare the three common processing methods, and flag one zero moisture value as unresolved. These problems overlap within samples, so I do not add the exclusion counts together. The primary regression uses 172 complete cases. The sensory PCA retains all 207 samples because its six traits are complete. I preserve the original CSV and record each exclusion reason.
+
+**中文理解。** 不要说“所有分析都删掉了 35 行”。172 是回归样本量；PCA 仍然是 207。海拔阈值是保守筛查规则，不能断言高于 3000 的记录一定错误，也不能擅自改成英尺。
+
+## Slide 4: Quality across origins — 45 seconds
+
+**English script.** This figure compares origins with at least five observations. The report shows all individual samples together with boxplots, so we can see within-origin variation as well as differences between groups. Ethiopia has a median score of 85.25 among 11 samples, compared with 81.79 among ten Brazilian samples. Taiwan contributes 61 observations, much more than any other origin. The distributions overlap, and the mix of varieties and processing methods differs across origins. This motivates a model that considers several recorded characteristics together, rather than treating the raw country comparison as a geographic effect.
+
+**中文理解。** 先解释图中点、箱线和样本数，再讲一个具体比较。国家样本不均衡，而且可能有品种、加工、农场的混杂。
+
+## Slide 5: Altitude within processing methods — 45 seconds
+
+**English script.** The next figure includes 191 samples with usable altitude and one of the three common processing methods. Each panel has its own unadjusted straight-line fit. All three fitted trends slope upward, although the observations remain scattered. The confidence bands describe uncertainty in the fitted mean, not a prediction interval for an individual coffee. I have not tested whether slopes differ between processing methods. These plots motivate the adjusted regression, and the altitude axis remains in reported units because the source does not establish a reliable common unit.
+
+**中文理解。** 置信带对应条件均值，不是“95% 的数据都应落在带里”。不能凭三条线看起来不同就说存在交互作用。
+
+## Slide 6: Adjusted regression — 45 seconds
+
+**English script.** My primary model uses Total Cup Points as the outcome. It includes altitude, moisture, log one plus Category Two Defects, processing, variety and origin. I pool infrequent origin and variety categories to limit the number of parameters. The model estimates 19 coefficients from 172 samples. I use HC3 standard errors for pointwise 95 percent intervals. A key design choice is to exclude the sensory components as predictors of their own total. Their sum already reproduces the total to rounding precision, so including them would create an almost arithmetic relationship instead of answering my research question.
+
+**中文理解。** HC3 改的是标准误，不会改变 OLS 系数。它不能解决混杂、非独立样本或模型均值结构错误。19 个系数包括截距和分类变量的虚拟变量。
+
+## Slide 7: Adjusted associations — 65 seconds
+
+**English script.** Holding the other modeled characteristics fixed, an increase of 500 reported altitude units is associated with `r ci("altitude_500")`. Comparing two Category Two Defects with none gives `r ci("log_defects",log(3))`. Gesha has a higher estimated score than Caturra, by `r ci("variety_groupGesha")`. Natural and honey processing both have confidence intervals that span zero relative to washed processing. That means their adjusted differences remain uncertain; it does not demonstrate that the methods are equivalent. These are exploratory, pointwise comparisons, and changing altitude or variety has not been shown to cause the estimated score differences.
+
+**中文理解。** 读森林图要看点估计、区间和参照组。把缺陷比较换成 2 个对 0 个时，系数和区间都乘以 log(3)，不是乘以 2。
+
+## Slide 8: Relative sensory profiles — 40 seconds
+
+**English script.** The second analysis asks about the balance of sensory scores. I use aroma, flavor, aftertaste, acidity, body and balance. For each sample, I subtract its average across these six traits. A positive value means that a trait scored above that sample's own average, not that it scored highly in absolute terms. I then center the columns and apply PCA without variance scaling because the traits use the same score units. Row centering imposes a zero-sum constraint, leaving at most five nonzero components. This transformation focuses the analysis on relative profiles.
+
+**中文理解。** 原始 207×6 矩阵先逐行减均值，再逐列中心化。PCA 得分是样本在主成分轴上的位置；loading 是各感官维度对轴的权重。
+
+## Slide 9: Sensory PCA — 50 seconds
+
+**English script.** The first two principal components explain `r f(100*sum(p$variance[1:2]),1)` percent of the relative-profile variation. PC1 mainly contrasts relatively stronger aroma with relatively stronger body. The loadings explain the axes, while the score plot shows where samples fall on those axes. Colors identify the recorded varieties, not clusters estimated by an algorithm. The varieties overlap substantially. This means the two-dimensional display does not establish distinct variety-specific sensory classes. It also does not prove that varieties have identical profiles, because approximately 41 percent of relative-profile variation remains outside these two axes.
+
+**中文理解。** 59% 的分母是“行中心化后感官轮廓的总变异”，不是总分的变异，更不是“质量解释率”。相反方向的 loading 也不能直接解释成生物学取舍。
+
+## Slide 10: Robustness and limits — 45 seconds
+
+**English script.** I checked two alternative fits. First, removing altitude avoids its comparability assumption and allows 176 observations. Second, I omit the observation with the largest Cook's distance in a separate sensitivity fit. The original record remains in the primary analysis. The directions of the defect and Gesha associations persist, while processing contrasts remain uncertain. These checks support limited stability, not full robustness. Complete-case selection, uncertain altitude measurements, sparse combinations and shared farms may still affect the results. The model has not been evaluated for prediction on new samples.
+
+**中文理解。** 不含海拔的模型既变了协变量，也变了样本，不能把系数变化全归因于海拔调整。影响点敏感性分析不等于发现“坏数据”后删除。
+
+## Slide 11: Conclusions and future directions — 45 seconds
+
+**English script.** The clearest patterns are a positive adjusted altitude association and a negative association with physical defects. Gesha also has a higher adjusted score than Caturra in this dataset. Processing contrasts remain uncertain, and relative sensory profiles overlap across varieties. The next priorities are to verify altitude units and improve coverage across origin, variety and processing combinations. Reliable farm and evaluator identifiers would help account for dependence. With more data, I would investigate nonlinear altitude patterns and validate the findings across farms. These are future directions, rather than completed analyses.
+
+**中文理解。** 清楚区分本次发现、限制与未来计划。不要宣称已经做了非线性模型、聚类检验或外部验证。
+
+## Slide 12: Reproducibility — 30 seconds
+
+**English script.** The project also implements the course's reproducibility workflow. Git tracks the source data and code, Docker fixes the software environment, and the Makefile records dependencies between cleaning, analysis, figures and documents. A single build creates the report, four figures, tables and local presentation materials. The HTML outputs work offline. The source checksum and analysis checks help detect accidental changes. A fresh checkout can rebuild the project without relying on previously generated intermediate files. Thank you, and I am happy to discuss the choices behind the analysis.
+
+**中文理解。** Git 管历史，Docker 管运行环境，Makefile 管计算依赖。现场不必主动进行耗时的镜像下载；是否需要演示取决于老师后续要求。
+
+## Five-minute version
+
+Keep the cover and data question brief. Combine data preparation and model setup into one spoken explanation. Spend about 40 seconds each on the origin, altitude, adjusted-association and PCA results. Finish with the main limitations, one future direction and the reproducibility command. Skip the backup slides unless asked. Do not omit the altitude-unit and association-versus-causation qualifications.
+
+## 中文答辩准备：常见问题
+
+**1. 为什么不把 Aroma、Flavor 等放入总分回归？** 总分已经由感官分项加总而来，放进去主要解释的是计算公式。研究问题关注来源、生产及物理特征，因此感官分项放到独立的 PCA 分析。
+
+**2. Category Two Defects 会不会也是总分公式的一部分？** CSV 中用于总分扣分的列叫 `Defects`，在这份数据里恒为 0。`Category Two Defects` 是另一个会变化的物理缺陷计数。两者不能混为一谈。
+
+**3. 为什么缺陷数取 log(1+x)？** 减弱较大计数的影响，同时保留 0。比较缺陷数 a 与 b 时，预测差为 β×[log(1+a)−log(1+b)]。这里只是选择一种较简单的函数形式，不是证明真实关系必然对数线性。
+
+**4. 为什么用线性回归？** 总分是连续结果，研究目的为条件关联，线性模型便于解释。残差和影响诊断、HC3 区间及敏感性拟合提供有限检查，但不能证明模型完全正确。
+
+**5. 什么是“调整后”？** 在这个加性模型中，把其他协变量视为相同再比较。没有共同支持的类别组合会依赖模型外推，且未记录的混杂仍可能存在，因此不能解释为因果效应。
+
+**6. 为什么 origin 图用 n≥5，模型类别用 n≥10？** 前者是展示阈值，后者是减少小样本类别参数的建模规则。两者都仅依据预测变量频数，不依据总分高低。报告保留了完整分组汇总和排除理由。
+
+**7. HC3 是什么？** 普通 OLS 的点估计保持不变，标准误允许异方差，并对高杠杆值做修正。本项目使用残差自由度的 t 临界值构造区间。HC3 不会处理农场内相关，也没有进行多重比较校正。
+
+**8. 为什么不对所有缺失值插补？** 这份探索性项目采用透明的完整案例规则，避免在样本小且单位信息不足时引入难以验证的插补假设。但这可能造成选择偏差，是明确限制，不能说删除缺失值没有影响。
+
+**9. 为什么 PCA 不标准化为方差 1？** 六个变量的计分单位相同，本分析希望保留相对评分差异原本的量级。标准化会改变各维度权重，属于另一种分析定义。这里先逐行去掉总体评分，再逐列中心化。
+
+**10. PCA 是否等于聚类？** 不是。PCA 寻找解释变异的正交方向；图中颜色来自已有品种标签，没有运行聚类算法。“重叠”是二维投影的描述，不是正式的组间无差异检验。
+
+**11. 为什么海拔不写米？** 当前 CSV 没有确认统一单位，不能依据数值大小直接把部分记录换算成英尺或米。结果按每 500 reported units 报告，并用不含海拔的模型检查其他关联。
+
+**12. 为什么没有训练集／测试集？** 当前目标是描述关联，没有宣称预测性能。如果未来要预测新样本，需要适当验证；若样本共享农场，应考虑以农场为单位划分，避免信息跨组泄漏。
+
+**13. “不显著”是不是没有效应？** 不是。区间跨 0 表明当前数据允许正负两种方向，不能据此证明加工方法等效或完全没有关联。
+
+**14. 完整流程是什么？** 原始 CSV → 清理及标记 → 描述汇总／回归／PCA → 图和 CSV 结果 → 报告／幻灯片／讲稿。`make clean` 删除生成物，`make all check` 重建并核对。原始文件不会被清理目标删除。
+
+## Sources
+
+- [Coffee Quality Data (CQI May-2023), Kaggle](https://www.kaggle.com/datasets/fatihb/coffee-quality-data-cqi)
+- [R prcomp documentation](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/prcomp.html)
+- [HC covariance estimation documentation](https://sandwich.r-forge.r-project.org/reference/vcovHC.html)
+- [Course project rubric](https://gitlab.com/vincent-toups/outer-planets/-/blob/main/project/rubric.md)
+
+All sample counts and results refer to the preserved CSV in this repository. The report documents assumptions and limitations in more detail.
