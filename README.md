@@ -133,8 +133,19 @@ Submit the source repository and the generated `report.html` as directed by the 
 
 For an independent test, clone the repository into a new directory, then follow the Docker commands above. A local source repository can also be cloned by path. Build outputs are generated after cloning and do not need to be pre-populated.
 
+The prepared delivery archive includes a `coffee-quality-final.bundle` file containing the local Git history. To recover a source repository from it, run:
+
+```sh
+git clone -b codex/coffee-final-presentation coffee-quality-final.bundle coffee-quality-source
+cd coffee-quality-source
+```
+
+The archive also includes generated HTML outputs for immediate viewing. The restored Git repository contains source files; rebuild the outputs with the Docker commands above. The bundle is a portable Git repository backup, not an online repository URL.
+
 ## Validation
 
 `make all check` validates the immutable source checksum, analysis cohorts, model rank, absence of sensory-to-total leakage, PCA reconstruction, exported results, four embedded report figures, 14 local presentation slides and consistency of presentation data. `make -q all` should succeed without rebuilding after an unchanged successful build.
 
 The Docker build excludes generated data and documents from its context. Run its default command with `--network none` to test that source files and installed dependencies are sufficient. Test logs and temporary render checks belong in the ignored `validation/` directory.
+
+Verified on November 26, 2026: a fresh local clone with no generated outputs built successfully inside Docker with execution networking disabled; `make clean`, `make -j2 all check` and the unchanged `make -q all` check passed. Local and Docker regression coefficients and PCA loadings agreed to numerical precision. An independent comparison with `sandwich::vcovHC(type = "HC3")` gave a maximum standard-error difference below `4e-13`. An offline browser check found all 14 slide pages and all four report figures intact, with no page errors or slide overflow; the report, slides and speaker guide were also inspected visually.

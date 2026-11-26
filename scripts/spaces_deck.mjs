@@ -101,7 +101,10 @@ export async function addSlides({presentation,input}){
     foot(s,'The report contains full methods, source links and limitations. Speaker notes contain the URLs.');break;
    default:throw Error(`Unknown slide ${i}`);
   }
-  s.speakerNotes.text=(input.notes[i]||'')+'\n\nSources: '+source+'\nhttps://stat.ethz.ch/R-manual/R-devel/library/stats/html/prcomp.html\nhttps://sandwich.r-forge.r-project.org/reference/vcovHC.html\nhttps://gitlab.com/vincent-toups/outer-planets/-/blob/main/project/rubric.md\nAll calculations: preserved raw CSV and R scripts in the coffee-quality project.';
+  let note=input.notes[i]||'';
+  if(i===3)note=note.replace('This figure compares origins with at least five observations.', 'These bars summarize median scores for origins with at least five observations.');
+  if(i===4)note=note.replace('The confidence bands describe uncertainty in the fitted mean, not a prediction interval for an individual coffee.', 'The full report also includes confidence bands for uncertainty in the fitted mean, not prediction intervals for individual coffees. This slide shows the observations and fitted lines.');
+  s.speakerNotes.text=note+'\n\nSources: '+source+'\nhttps://stat.ethz.ch/R-manual/R-devel/library/stats/html/prcomp.html\nhttps://sandwich.r-forge.r-project.org/reference/vcovHC.html\nhttps://gitlab.com/vincent-toups/outer-planets/-/blob/main/project/rubric.md\nAll calculations: preserved raw CSV and R scripts in the coffee-quality project.';
  }
  return {slides:presentation.slides.items.length};
 }
